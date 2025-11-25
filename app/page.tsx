@@ -1,87 +1,77 @@
 import { Suspense } from 'react';
-import { EstateImage } from '@/types';
-import Hero from '@/app/components/Hero';
-import ParallaxImageScroll from '@/app/components/ParallaxImageScroll';
-import { SpinnerIcon } from '@/app/components/Icons';
+import { EstateImage } from '@/types'; //
+import { SpinnerIcon } from '@/app/components/Icons'; //
 
-// --- This is the Data Fetching Function ---
-// It runs on the server and fetches data from your CMS.
+// Components
+import Hero from '@/app/components/Hero'; //
+import OurPhilosophy from '@/app/components/OurPhilosophy'; //
+import Venues from '@/app/components/Venues'; // New Component
+import FeaturedWine from '@/app/components/FeaturedWine'; //
+import AboutLegacy from '@/app/components/AboutLegacy'; //
+import ParallaxImageScroll from '@/app/components/ParallaxImageScroll'; //
+import VisitUs from '@/app/components/VisitUs'; //
+
+// --- Data Fetching ---
 async function getEstateImages(): Promise<EstateImage[]> {
   try {
-    // 1. Make sure your CMS is running on port 3001
-    // 2. We'll use an env variable for this
     const cmsUrl = process.env.CMS_API_URL || 'http://localhost:3000/api/estate-images';
-    
-    const res = await fetch(cmsUrl, {
-      next: { revalidate: 10 } // Re-fetch every 10 seconds
-    });
+    const res = await fetch(cmsUrl, { next: { revalidate: 10 } });
 
-    if (!res.ok) {
-      throw new Error('Failed to fetch images from CMS. Is it running?');
-    }
-
-    const data = await res.json();
-    return data;
-
+    if (!res.ok) throw new Error('Failed to fetch images');
+    return await res.json();
   } catch (error) {
     console.error("Error fetching images:", error);
-    return []; // Return an empty array on error
+    return [];
   }
 }
 
-// --- This is the Page Component ---
+// --- Main Page Component ---
 export default async function Home() {
-  // We fetch the data when the page builds
   const images = await getEstateImages();
 
   return (
-    <div>
-      {/* 1. The "Wow" Animated Hero */}
+    <main className="overflow-x-hidden">
+      
+      {/* 1. Hero: High impact first impression */}
       <Hero />
       
-      {/* 2. Intro Section */}
-      <div className="py-24 bg-white text-center">
-        <div className="container mx-auto px-6 max-w-3xl">
-          <h2 className="text-4xl font-bold text-primary mb-6">
-            A Visual Journey
-          </h2>
-          <p className="text-xl text-muted leading-relaxed">
-            Explore the beauty of Summerhill Wines, from our sun-drenched 
-            vineyards to our intimate tasting room.
-          </p>
-        </div>
-      </div>
+      {/* 2. Philosophy: Sets the tone immediately after scrolling */}
+
       
-      {/* 3. The "Wow" Parallax Image Showcase */}
-      {/* Suspense shows a loading spinner while data is fetched */}
+      {/* 3. Venues & Activities: What can the user DO here? */}
+      <Venues />
+
+      {/* 4. Featured Product: Drive sales/interest in specific wine */}
+      <FeaturedWine />
+  
+      
+      {/* 6. Visual Gallery: Social proof and aesthetics */}
+      {/* Suspense boundary for data fetching */}
       <Suspense fallback={<LoadingSpinner />}>
-        {images.length > 0 ? (
-          <ParallaxImageScroll images={images} />
-        ) : (
-          <NoImagesFallback />
+        {images.length > 0 && (
+          <div className="bg-secondary pt-12 pb-24">
+            <div className="container mx-auto px-6 mb-12 text-center">
+               <h2 className="text-3xl md:text-4xl font-bold text-primary">Captured Moments</h2>
+               <p className="text-muted mt-4">Follow us on Instagram @SummerhillWines</p>
+            </div>
+            <ParallaxImageScroll images={images} />
+          </div>
         )}
       </Suspense>
+
+      {/* 7. Visit Us: Practical info to close the loop */}
+      <VisitUs />
       
-      {/* You can add more homepage sections here */}
-    </div>
+    </main>
   );
 }
 
-// --- Helper Components ---
+// --- Loading Helper ---
 function LoadingSpinner() {
   return (
     <div className="h-96 flex flex-col items-center justify-center bg-secondary">
       <SpinnerIcon className="w-12 h-12 text-primary" />
-      <p className="text-muted mt-4">Loading Gallery...</p>
-    </div>
-  );
-}
-
-function NoImagesFallback() {
-  return (
-    <div className="h-96 flex flex-col items-center justify-center bg-secondary">
-      <h3 className="text-2xl font-semibold text-primary">Gallery Coming Soon</h3>
-      <p className="text-muted mt-2">Our new visual gallery is being prepared.</p>
+      <p className="text-muted mt-4 animate-pulse">Curating Gallery...</p>
     </div>
   );
 }

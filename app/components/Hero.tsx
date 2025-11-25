@@ -1,179 +1,199 @@
 'use client';
 
-import { useRef } from 'react';
-import { motion, useScroll, useTransform, useSpring } from 'framer-motion';
+import { useState, useEffect, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ChevronDownIcon } from './Icons';
 
-// --- Animation Variants ---
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      delayChildren: 0.3, // Start after the image reveal
-      staggerChildren: 0.15, // Animate each text element
-    },
+// --- Slide Data Configuration ---
+const slides = [
+  {
+    id: 1,
+    image: '/hero_uspcale.png', //
+    title: "Summerhill Wines",
+    subtitle: "A New Generation of Stellenbosch Tradition.",
+    ctaText: "Explore The Estate",
+    ctaLink: "/estate"
   },
+  {
+    id: 2,
+    image: '/hero4.jpg', // Reusing your dining image for variety
+    title: "Taste the Valley",
+    subtitle: "Award-winning vintages paired with breathtaking views.",
+    ctaText: "Book a Tasting",
+    ctaLink: "/contact"
+  },
+  {
+    id: 3,
+    image: '/Summerhill-Wine-Estate-3.jpg', // Reusing your wine bottle image
+    title: "Crafted with Passion",
+    subtitle: "Small batch wines that honor our unique terroir.",
+    ctaText: "View Our Wines",
+    ctaLink: "/wines"
+  }
+];
+
+const AUTO_DELAY = 6000; // 6 seconds per slide
+
+// --- Animation Variants ---
+const slideVariants = {
+  initial: { scale: 1.1, opacity: 0 },
+  animate: { 
+    scale: 1, 
+    opacity: 1,
+    transition: { duration: 1.5, ease: "easeOut" }
+  },
+  exit: { 
+    opacity: 0,
+    transition: { duration: 1 }
+  }
 };
 
-const itemVariants = {
-  hidden: { opacity: 0, y: 30 },
-  visible: {
+const textVariants = {
+  hidden: { y: 30, opacity: 0 },
+  visible: { 
+    y: 0, 
     opacity: 1,
-    y: 0,
-    transition: { type: 'spring', damping: 20, stiffness: 100 },
-  },
+    transition: { duration: 0.8, ease: "easeOut", delay: 0.5 } 
+  }
 };
 
 export default function Hero() {
-  const heroRef = useRef<HTMLDivElement>(null);
+  const [index, setIndex] = useState(0);
+  const [direction, setDirection] = useState(0); // For future slide directions if needed
 
-  // --- 3D Parallax "Wow" Twist ---
-  // We track the mouse position
-  const { scrollYProgress } = useScroll({
-    target: heroRef,
-    offset: ['start start', 'end start'],
-  });
+  // --- Auto-Play Logic ---
+  const nextSlide = useCallback(() => {
+    setDirection(1);
+    setIndex((prev) => (prev + 1) % slides.length);
+  }, []);
 
-  // 1. We'll use this to fade out the content on scroll
-  const contentOpacity = useTransform(scrollYProgress, [0, 0.1], [1, 0]);
-  // 2. And this to create a subtle parallax for the text
-  const contentY = useTransform(scrollYProgress, [0, 1], ["0%", "20%"]);
-
-  // 3. This is the 3D mouse tilt
-  const x = useSpring(0, { stiffness: 150, damping: 20 });
-  const y = useSpring(0, { stiffness: 150, damping: 20 });
-
-  const rotateX = useTransform(y, [-0.5, 0.5], ["7deg", "-7deg"]);
-  const rotateY = useTransform(x, [-0.5, 0.5], ["-7deg", "7deg"]);
-
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!heroRef.current) return;
-    
-    // Get mouse position relative to the center of the element
-    const rect = heroRef.current.getBoundingClientRect();
-    const width = rect.width;
-    const height = rect.height;
-    
-    // Normalize mouse position from -0.5 to 0.5
-    const mouseX = (e.clientX - rect.left - width / 2) / width;
-    const mouseY = (e.clientY - rect.top - height / 2) / height;
-    
-    // Update motion values
-    x.set(mouseX);
-    y.set(mouseY);
+  const prevSlide = () => {
+    setDirection(-1);
+    setIndex((prev) => (prev - 1 + slides.length) % slides.length);
   };
 
-  const handleMouseLeave = () => {
-    // Reset to center
-    x.set(0);
-    y.set(0);
-  };
+  useEffect(() => {
+    const timer = setInterval(nextSlide, AUTO_DELAY);
+    return () => clearInterval(timer);
+  }, [nextSlide]);
+
+  const currentSlide = slides[index];
 
   return (
-    // The 'perspective' class is CRITICAL for the 3D effect
-    <div 
-      ref={heroRef}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      className="relative h-screen overflow-hidden [perspective:1000px]"
-    >
-      {/* === The 3D Tilting Background Image === */}
-      <motion.div
-        className="absolute inset-0 z-0"
-        style={{
-          rotateX,
-          rotateY,
-          scale: 1.1, // Scale up to hide edges when tilting
-        }}
-      >
-        {/* Cinematic "Ken Burns" zoom for mobile / fallback */}
-        <div className="absolute inset-0 animate-[kenburns_40s_ease-in-out_infinite_alternate]">
+    <div className="relative h-screen w-full overflow-hidden bg-black">
+      
+      {/* === The Carousel Images === */}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={currentSlide.id}
+          className="absolute inset-0 z-0"
+          variants={slideVariants}
+          initial="initial"
+          animate="animate"
+          exit="exit"
+        >
           <Image
-            src="/Summerhill-Wine-Estate-2-2048x1024.jpg" // [cite: lyleolivertings/summerhill-estate-website/LyleOlivertings-summerhill-estate-website-01a7de14d8f422bfc8dbe35f3845837e27041099/public/Summerhill-Wine-Estate-2-2048x1024.jpg]
-            alt="The Summerhill Wines estate vineyards"
+            src={currentSlide.image}
+            alt={currentSlide.title}
             fill
             style={{ objectFit: 'cover' }}
             priority
-            quality={90}
+            className="brightness-[0.65]" // Darkens image for text readability
           />
-        </div>
-      </motion.div>
-      
-      {/* Gradient overlay for text readability */}
-      <div className="absolute inset-0 z-10 bg-gradient-to-t from-black/50 via-primary/30 to-transparent" />
+        </motion.div>
+      </AnimatePresence>
 
-      {/* === The Animated Content === */}
-      <motion.div 
-        className="relative z-20 flex h-full flex-col items-center justify-center text-center text-white p-4"
-        style={{ opacity: contentOpacity, y: contentY }} // Fade out on scroll
-        variants={containerVariants}
-        initial="hidden"
-        animate="visible"
+      {/* === Text Content Overlay === */}
+      <div className="absolute inset-0 z-10 flex flex-col items-center justify-center text-center px-4">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={currentSlide.id}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="max-w-4xl"
+          >
+            <motion.h1 
+              variants={textVariants}
+              className="text-5xl md:text-7xl lg:text-8xl font-bold text-white tracking-tight mb-4 drop-shadow-2xl"
+            >
+              {currentSlide.title}
+            </motion.h1>
+            
+            <motion.p 
+              variants={textVariants}
+              className="text-lg md:text-2xl text-white/90 font-light mb-10 max-w-2xl mx-auto drop-shadow-lg"
+            >
+              {currentSlide.subtitle}
+            </motion.p>
+
+            <motion.div variants={textVariants}>
+              <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+                <Link 
+                  href={currentSlide.ctaLink}
+                  className="bg-white text-primary font-bold py-4 px-10 rounded-full text-lg shadow-xl hover:bg-gray-100 transition-colors"
+                >
+                  {currentSlide.ctaText}
+                </Link>
+              </motion.div>
+            </motion.div>
+          </motion.div>
+        </AnimatePresence>
+      </div>
+
+      {/* === Navigation Controls (Arrows) === */}
+      <button 
+        onClick={prevSlide}
+        className="absolute left-4 top-1/2 -translate-y-1/2 z-20 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors hidden md:block backdrop-blur-sm"
       >
-        <motion.h1 
-          className="text-6xl md:text-8xl font-bold tracking-tight"
-          style={{ textShadow: '0 4px 20px rgba(0,0,0,0.3)' }}
-          variants={itemVariants}
-        >
-          Summerhill Wines
-        </motion.h1>
-        
-        <motion.p
-          className="text-2xl md:text-3xl mt-4 font-light text-light/90"
-          style={{ textShadow: '0 2px 10px rgba(0,0,0,0.3)' }}
-          variants={itemVariants}
-        >
-          A New Generation of Stellenbosch Tradition.
-        </motion.p>
-        
-        <motion.div 
-          className="mt-10 flex flex-col sm:flex-row gap-4"
-          variants={itemVariants}
-        >
-          {/* Main "Wow" Button */}
-          <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-            <Link 
-              href="/estate"
-              className="inline-block bg-light text-primary font-semibold 
-                         py-3 px-8 rounded-full text-lg shadow-2xl
-                         hover:bg-gray-200 transition-colors duration-300"
-            >
-              Explore The Estate
-            </Link>
-          </motion.div>
-          
-          {/* Secondary "Ghost" Button */}
-          <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-            <Link 
-              href="/wines"
-              className="inline-block bg-transparent border-2 border-light text-light font-semibold 
-                         py-3 px-8 rounded-full text-lg
-                         hover:bg-light/10 transition-colors duration-300"
-            >
-              Our Wines
-            </Link>
-          </motion.div>
-        </motion.div>
-      </motion.div>
+        <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" /></svg>
+      </button>
       
-      {/* Animated Scroll Down Indicator */}
-      <motion.div 
-        className="absolute bottom-10 left-1/2 -translate-x-1/2 z-20"
-        style={{ opacity: contentOpacity }} // Fades out on scroll
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 1.5, duration: 1 }}
+      <button 
+        onClick={nextSlide}
+        className="absolute right-4 top-1/2 -translate-y-1/2 z-20 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors hidden md:block backdrop-blur-sm"
       >
+        <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" /></svg>
+      </button>
+
+      {/* === Progress Indicators (Bottom) === */}
+      <div className="absolute bottom-10 left-0 right-0 z-20 flex flex-col items-center gap-8">
+        
+        {/* Scroll Indicator */}
         <motion.div
-          animate={{ y: [0, 10, 0] }} // Bounces
-          transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+          animate={{ y: [0, 10, 0] }}
+          transition={{ duration: 2, repeat: Infinity }}
         >
-          <ChevronDownIcon className="w-8 h-8 text-white" />
+          <ChevronDownIcon className="w-8 h-8 text-white/70" />
         </motion.div>
-      </motion.div>
+
+        {/* Dots / Progress Bars */}
+        <div className="flex gap-3">
+          {slides.map((_, i) => (
+            <button
+              key={i}
+              onClick={() => setIndex(i)}
+              className="relative h-1.5 rounded-full overflow-hidden transition-all duration-300"
+              style={{ 
+                width: i === index ? '48px' : '12px',
+                backgroundColor: 'rgba(255, 255, 255, 0.3)'
+              }}
+            >
+              {i === index && (
+                <motion.div
+                  layoutId="progress"
+                  className="absolute inset-0 bg-white"
+                  initial={{ width: '0%' }}
+                  animate={{ width: '100%' }}
+                  transition={{ duration: AUTO_DELAY / 1000, ease: "linear" }}
+                />
+              )}
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
